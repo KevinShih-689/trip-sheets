@@ -36,7 +36,7 @@ const OUT_PATH = join(process.cwd(), 'data', 'stores.json');
  * (見 doc/setup-sop.md Part E2),用意是在撞到 Google 的配額之前先自己停下來。
  * 清單成長時以環境變數 MAX_PLACE_CALLS 覆寫。
  */
-const DEFAULT_MAX_PLACE_CALLS = 400;
+const DEFAULT_MAX_PLACE_CALLS = 600;
 
 /** Pro 級欄位;刻意不含 rating(Enterprise 級,spec §2.2 已決議不取) */
 const PLACE_FIELD_MASK = [

@@ -77,7 +77,7 @@ Edit your trip in a spreadsheet (from your phone or laptop), push a button, and 
 - **Schema-drift protection** — header rows are compared column-by-column on every fetch; a renamed/moved column fails the build instead of silently mis-mapping data.
 - **Store suggestions (推薦)** — a saved Google Maps list is resolved to coordinates at build time, then filtered in the browser by type and distance (Haversine, no runtime API call). Search from the day's area or from your current location.
 - **Keyless CI** — GitHub Actions exchanges its own OIDC identity for a short-lived Google token via Workload Identity Federation. No service-account key exists to leak or rotate.
-- **Zero manual file shuffling** — change the sheet, trigger a rebuild from the GitHub mobile app (or wait for the weekly cron), and the site reflects it in ~3 minutes.
+- **Zero manual file shuffling** — change the sheet, trigger a rebuild from the GitHub mobile app (or push to `main`), and the site reflects it in ~3 minutes.
 
 ## Tech Stack
 
@@ -265,13 +265,13 @@ Open http://localhost:3000.
 
 ## How the Build Pipeline Works
 
-`.github/workflows/deploy.yml` runs on `workflow_dispatch`, a weekly cron (`0 21 * * 0` UTC = Monday 05:00 Taiwan), and pushes to `main`. Any step failure aborts the deploy — a stale-but-correct site is preferred over a broken one.
+`.github/workflows/deploy.yml` runs on `workflow_dispatch` and pushes to `main` — there is no schedule. Any step failure aborts the deploy — a stale-but-correct site is preferred over a broken one.
 
-The schedule is only a fallback; the normal path is a manual dispatch from the GitHub mobile app after editing the sheet. It is weekly rather than daily because that is also what bounds the store-lookup API usage.
+The normal path is a manual dispatch from the GitHub mobile app after editing the sheet. There is deliberately no cron: an unattended rebuild would spend store-lookup API quota even when nothing changed.
 
 ```mermaid
 sequenceDiagram
-    actor Dev as You / cron / push
+    actor Dev as You / push
     participant GA as GitHub Actions
     participant WIF as GitHub OIDC + GCP STS
     participant GS as Sheets API
@@ -279,7 +279,7 @@ sequenceDiagram
     participant Maps as Places + Geocoding
     participant Pages as GitHub Pages
 
-    Dev->>GA: Trigger (dispatch / weekly cron / push main)
+    Dev->>GA: Trigger (dispatch / push main)
     GA->>GA: checkout + pnpm install --frozen-lockfile
 
     GA->>WIF: exchange OIDC identity for a token
@@ -326,7 +326,7 @@ Two steps exist purely to keep the billable half honest:
 
 ## Known Limitations
 
-- **Not real-time** — changes require a rebuild (manual dispatch, or the weekly cron as a fallback). This is the deliberate trade-off for architectural simplicity.
+- **Not real-time** — changes require a rebuild (manual dispatch, or a push to `main`). This is the deliberate trade-off for architectural simplicity.
 - **Map needs network** — the embedded map won't render offline (a striped placeholder is shown); all other content works offline.
 - **Store lookups need manual refresh** — a Google Maps saved list has no API, so adding places means re-exporting from Takeout (step 6). Takeout also omits addresses, so a store with a generic name may fail to resolve; the build log names those rows.
 - **Reuse** — swap `SHEET_ID` and the repo name; rename the spreadsheet and set its date tabs. The Workload Identity condition is repository-scoped, so a fork needs its own Part F. No code edit needed for a new trip; the schema stays the same.

@@ -4,7 +4,7 @@ name: CI
 # Runs WITHOUT any secrets — it uses the committed sample dataset
 # (data/trip-data.sample.json) so PRs from forks can be checked safely.
 # Deployment (with real Sheets data + secrets) lives in deploy.yml and only
-# runs on main / dispatch / cron.
+# runs on main / dispatch.
 
 on:
   pull_request:

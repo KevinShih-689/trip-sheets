@@ -126,7 +126,7 @@ time — worth remembering when you are reading a partially-used day.
 
 | API              | Quota row                          | Daily cap | Why                                                                                 |
 | ---------------- | ---------------------------------- | --------- | ----------------------------------------------------------------------------------- |
-| Places API (New) | `SearchTextRequest per day`        | **400**   | Must exceed one full re-query of the whole store list (~200), with room for a retry |
+| Places API (New) | `SearchTextRequest per day`        | **600**   | Must exceed two full re-queries of the whole store list (281 → 562), so a failed run can be retried the same day |
 | Geocoding API    | `v4 GeocodeAddress requests per day` | **250** | One call per distinct day-area (~5). 250 × 31 stays under the 10,000 free tier      |
 
 Set every **other** `per day` row on both APIs to **1**. Those methods are never called,
@@ -151,7 +151,7 @@ The deploy guards against exactly that: a **Preflight store lookup usage** step 
 `pnpm fetch-stores:check` before the real fetch. It reads the sheet and the cache, reports
 how many calls this run intends to make (in the job summary, not just the log), and aborts
 if that exceeds `MAX_PLACE_CALLS` — set alongside the GCP quota in `deploy.yml`, default
-400. The preflight itself calls no billable API, so aborting there costs nothing. Keep
+600. The preflight itself calls no billable API, so aborting there costs nothing. Keep
 `MAX_PLACE_CALLS` at or below the GCP daily cap, so you stop yourself before Google does.
 
 You can run the same check locally at any time:
